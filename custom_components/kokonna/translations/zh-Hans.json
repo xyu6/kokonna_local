@@ -3,15 +3,16 @@
     "step": {
       "user": {
         "title": "添加 Kokonna 设备",
-        "description": "请输入您的 API Key。您可以从 Kokonna 设备获取。",
+        "description": "请输入相框局域网地址，以及相框 设置 → Local API 中的本地访问令牌。",
         "data": {
-          "token": "API Key",
+          "host": "相框局域网地址",
+          "token": "Local API 令牌",
           "name": "设备名称（可选）"
         }
       }
     },
     "error": {
-      "invalid_auth": "认证失败，请检查 API Key 是否正确。"
+      "invalid_auth": "无法连接相框，请检查局域网地址、唤醒状态和 Local API 令牌。"
     },
     "abort": {
       "already_configured": "此设备已配置。"
@@ -20,15 +21,15 @@
   "services": {
     "set_image": {
       "name": "切换图片",
-      "description": "切换至指定图片。",
+      "description": "通过本地文件名显示相框中已保存的图片。",
       "fields": {
         "device_id": {
           "name": "设备 ID",
           "description": "Kokonna 设备的唯一 ID。"
         },
-        "image_id": {
-          "name": "图片 ID",
-          "description": "要显示的图片 ID。"
+        "image_name": {
+          "name": "图片文件名",
+          "description": "相框本地文件名，例如 local_3.jpg。"
         }
       }
     }

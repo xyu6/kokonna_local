@@ -8,7 +8,7 @@
 
 ![Version](https://img.shields.io/badge/version-v0.0.1-blue)
 
-这是一个为 **Kokonna Digital Frame (数码相框)** 深度定制的 Home Assistant 自定义集成。它可以让你在 HA 中轻松实现相框的自动化控制、状态监控以及图片推送联动。
+这是一个为 **KoKonna Digital Frame** 提供局域网控制的 Home Assistant 自定义集成。它通过相框的 Local API 读取状态和相册，并在局域网内切换相框显示的图片，不调用云端 API。
 
 ### 🚀 快捷添加 (Quick Setup)
 
@@ -20,8 +20,8 @@
 
 ### ✨ 主要功能
 
-* 🖼️ **图片控制与推送**：提供 `image` 实体，支持直接向相框推送画面并控制刷新策略。
-* ⚙️ **状态监控与设置**：动态生成 `sensor` 和 `select` 实体，用于实时监控相框硬件状态（如：分辨率、SD卡容量、固件版本等）及调整运行参数。
+* 🖼️ **本地图片控制**：浏览相框本地相册，并通过文件名选择要显示的图片。
+* ⚙️ **局域网状态监控**：读取电量、固件、屏幕尺寸和显示状态等信息。
 * 🎨 **完美本地化**：完美适配 Home Assistant 的本地品牌图标（Brand Icons）与暗色模式，支持多语言本地化。
 
 ### 📦 安装方法
@@ -32,21 +32,17 @@
 2. 将 `custom_components/kokonna` 文件夹完整复制到你 Home Assistant 配置目录下的 `custom_components/` 文件夹中。
 3. **重启** Home Assistant。
 
-### ⚙️ 配置与 API Key 获取
+### ⚙️ 局域网配置
 
-本集成采用标准 **UI 配置流 (Config Flow)**。在配置过程中，你需要提供设备的 **API Key**。
+添加集成时输入相框的局域网地址（例如 `http://192.168.1.50`）和 Local API 令牌。相框需处于 Local API 唤醒窗口内。
 
-#### 🔑 如何获取 API Key：
-1. 打开数码相框配套的手机 App，进入 **「画框设置」** 页面。
-2. 拉到页面最底部，即可找到 **API Key**，点击右侧的复制图标。
-3. 复制后，在 Home Assistant 的引导界面中填入即可。
-
-![API Key Location](API%20Key%20Demo.jpg)
+#### 🔑 获取本地令牌
+在相框本地浏览器界面打开 **Settings → Local API**，开启 Local API 后复制显示的本地令牌和局域网地址。令牌与云端 API key 不同。
 
 #### 🗺️ 配置步骤：
 1. 重启 HA 后，前往 HA 的 **设置 -> 设备与服务 -> 添加集成**。
 2. 搜索并选择 **Kokonna Digital Frame**。
-3. 根据界面提示输入设备的 IP 地址或认证信息（API Key），点击提交即可自动完成设备发现。
+3. 输入相框局域网地址和 Local API 令牌并提交。
 
 ### 🛠️ 支持的实体类型
 

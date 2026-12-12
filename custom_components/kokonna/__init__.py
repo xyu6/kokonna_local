@@ -14,13 +14,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .const import (
     DOMAIN,
-    API_DEVICE,
-    API_LIST_IMAGES,
-    API_DISPLAY_IMAGE,
+    API_BASE_PATH,
     DEFAULT_SCAN_INTERVAL,
     SERVICE_SET_IMAGE,
     ATTR_DEVICE_ID,
-    ATTR_IMAGE_ID,
+    ATTR_IMAGE_NAME,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,13 +48,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # 注册服务
     async def handle_set_image(call):
         device_id = call.data.get(ATTR_DEVICE_ID)
-        image_id = call.data.get(ATTR_IMAGE_ID)
-        if device_id is None or image_id is None:
-            _LOGGER.error("Missing device_id or image_id")
+        image_name = call.data.get(ATTR_IMAGE_NAME)
+        if device_id is None or image_name is None:
+            _LOGGER.error("Missing device_id or image_name")
             return
         for entry_id, coord in hass.data[DOMAIN].items():
             if coord.device_id == device_id:
-                await coord.async_set_image(image_id)
+                await coord.async_set_image(image_name)
                 return
         _LOGGER.error("Device %s not found", device_id)
 
@@ -92,10 +90,12 @@ class KokonnaDataUpdateCoordinator(DataUpdateCoordinator):
         """Initialize coordinator."""
         self.hass = hass
         self.entry = entry
+        self.host = entry.data["host"].rstrip("/")
+        self.base_url = f"{self.host}{API_BASE_PATH}"
         self.token = entry.data["token"]
         self.device_name = entry.data["name"]
         self.device_info = entry.data.get("device_info", {})
-        self.device_id = self.device_info.get("id", entry.entry_id)
+        self.device_id = self.device_info.get("serial", entry.entry_id)
 
         self.session = async_get_clientsession(hass)
 
@@ -112,7 +112,6 @@ class KokonnaDataUpdateCoordinator(DataUpdateCoordinator):
         try:
             device_data = await self._fetch_device()
             images_data = await self._fetch_images()
-            _LOGGER.error("Fetched data: device keys: %s, images count: %d", list(device_data.keys()), len(images_data.get("list", [])))
             return {
                 "device": device_data,
                 "images": images_data.get("list", []),
@@ -121,33 +120,27 @@ class KokonnaDataUpdateCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(f"Error communicating with API: {err}") from err
 
     async def _fetch_device(self) -> dict:
-        headers = {
-            "Authorization": f"Bearer {self.token}",
-            "Content-Type": "application/json",
-        }
-        async with self.session.post(API_DEVICE, headers=headers, json={}) as resp:
+        async with self.session.get(f"{self.base_url}/info", headers=self.headers, timeout=6) as resp:
             if resp.status != 200:
                 raise UpdateFailed(f"Device API error: {resp.status}")
             return await resp.json()
 
     async def _fetch_images(self) -> dict:
-        headers = {
-            "Authorization": f"Bearer {self.token}",
-            "Content-Type": "application/json",
-        }
-        async with self.session.post(API_LIST_IMAGES, headers=headers, json={}) as resp:
+        async with self.session.get(f"{self.base_url}/images", headers=self.headers, timeout=6) as resp:
             if resp.status != 200:
                 raise UpdateFailed(f"ListImages API error: {resp.status}")
-            return await resp.json()
+            data = await resp.json()
+            return {"list": [{"name": name, "current": name == data.get("current")} for name in data.get("images", [])], **data}
 
-    async def async_set_image(self, image_id: int) -> bool:
-        headers = {
-            "Authorization": f"Bearer {self.token}",
-            "Content-Type": "application/json",
-        }
-        payload = {"imageId": image_id}
+    @property
+    def headers(self):
+        return {"Authorization": f"Bearer {self.token}"}
+
+    async def async_set_image(self, image_name: str) -> bool:
+        if not any(i.get("name") == image_name for i in (self.data or {}).get("images", [])):
+            return False
         try:
-            async with self.session.post(API_DISPLAY_IMAGE, headers=headers, json=payload) as resp:
+            async with self.session.post(f"{self.base_url}/show", headers=self.headers, data={"name": image_name}, timeout=8) as resp:
                 if resp.status == 200:
                     await self.async_refresh()
                     return True
@@ -155,12 +148,8 @@ class KokonnaDataUpdateCoordinator(DataUpdateCoordinator):
         except Exception:
             return False
 
-    def get_image_url(self, image_id: int | None = None) -> str | None:
-        if image_id is None:
-            if self.data and "device" in self.data:
-                image_id = self.data["device"].get("imageId")
-            else:
-                image_id = self.device_info.get("imageId")
-        if image_id is None:
-            return None
-        return f"https://api.galaxyguide.cn/openapi/image/{self.token}/{image_id}"
+    async def async_get_image(self, name: str) -> bytes:
+        async with self.session.get(f"{self.base_url}/image", params={"name": name}, headers=self.headers, timeout=8) as resp:
+            resp.raise_for_status()
+            return await resp.read()
+

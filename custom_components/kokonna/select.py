@@ -1,7 +1,6 @@
 """Select platform for Kokonna."""
 
 import logging
-import re
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -47,7 +46,7 @@ class KokonnaSelect(CoordinatorEntity, SelectEntity):
             return None
         for img in images:
             if img.get("current") is True:
-                return self._format_option(img)
+                return img["name"]
         return None
 
     @property
@@ -55,30 +54,10 @@ class KokonnaSelect(CoordinatorEntity, SelectEntity):
         images = self.coordinator.data.get("images", []) if self.coordinator.data else []
         if not images:
             return ["请选择"]
-        options = ["请选择"]
-        for img in images:
-            options.append(self._format_option(img))
-        return options
-
-    def _format_option(self, img: dict) -> str:
-        base = f"[{img['id']}] {img.get('name', 'Unnamed')}"
-        tags = img.get("tags", [])
-        if tags:
-            if isinstance(tags, str):
-                tags = [t.strip() for t in tags.split(",") if t.strip()]
-            if tags:
-                tag_str = " (#" + " #".join(tags) + ")"
-                return base + tag_str
-        return base
+        return [img["name"] for img in images if img.get("name")]
 
     async def async_select_option(self, option: str) -> None:
-        if option == "请选择":
-            return
-        match = re.search(r"\[(\d+)\]", option)
-        if not match:
-            return
-        image_id = int(match.group(1))
-        await self.coordinator.async_set_image(image_id)
+        await self.coordinator.async_set_image(option)
 
     @property
     def available(self) -> bool:

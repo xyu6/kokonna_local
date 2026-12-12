@@ -3,15 +3,16 @@
     "step": {
       "user": {
         "title": "Add Kokonna Device",
-        "description": "Enter your API Key. You can obtain it from your Kokonna device.",
+        "description": "Enter the frame's LAN address and Local API token from Settings → Local API.",
         "data": {
-          "token": "API Key",
+          "host": "Frame LAN address",
+          "token": "Local API token",
           "name": "Device Name (optional)"
         }
       }
     },
     "error": {
-      "invalid_auth": "Authentication failed, please check your API Key."
+      "invalid_auth": "Could not reach the frame. Check its awake window, LAN address, and Local API token."
     },
     "abort": {
       "already_configured": "This device is already configured."
@@ -20,15 +21,15 @@
   "services": {
     "set_image": {
       "name": "Set Image",
-      "description": "Switch to a specific image by ID.",
+      "description": "Display a saved local image by filename.",
       "fields": {
         "device_id": {
           "name": "Device ID",
           "description": "The unique ID of the Kokonna device."
         },
-        "image_id": {
-          "name": "Image ID",
-          "description": "The ID of the image to display."
+        "image_name": {
+          "name": "Image filename",
+          "description": "A local filename, such as local_3.jpg."
         }
       }
     }

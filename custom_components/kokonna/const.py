@@ -2,19 +2,15 @@
 
 DOMAIN = "kokonna"
 
-# API endpoints
-API_BASE = "https://api.galaxyguide.cn/openapi"
-API_DEVICE = f"{API_BASE}/device"
-API_LIST_IMAGES = f"{API_BASE}/listImages"
-API_DISPLAY_IMAGE = f"{API_BASE}/displayImageById"
-API_IMAGE_BASE = "https://api.galaxyguide.cn/openapi/image"
+# KoKonna Local API base path. Requests stay on the home LAN.
+API_BASE_PATH = "/api/v1"
 
 # Default scan interval (seconds)
-DEFAULT_SCAN_INTERVAL = 60
+DEFAULT_SCAN_INTERVAL = 30
 
 # Attributes
 ATTR_DEVICE_ID = "device_id"
-ATTR_IMAGE_ID = "image_id"
+ATTR_IMAGE_NAME = "image_name"
 
 # Services
 SERVICE_SET_IMAGE = "set_image"

@@ -1,6 +1,6 @@
 set_image:
   name: Set Image
-  description: Switch to a specific image by ID.
+  description: Display a saved image by its filename over the local API.
   fields:
     device_id:
       name: Device ID
@@ -8,11 +8,9 @@ set_image:
       required: true
       selector:
         text:
-    image_id:
-      name: Image ID
-      description: The ID of the image to display.
+    image_name:
+      name: Image filename
+      description: The local filename returned by the frame, such as local_3.jpg.
       required: true
       selector:
-        number:
-          min: 1
-          max: 999999
+        text:

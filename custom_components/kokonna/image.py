@@ -54,7 +54,7 @@ class KokonnaImage(CoordinatorEntity, ImageEntity):
         """精准拦截：只有 imageId 真的变了，才更新时间戳，强制前端刷新缓存。"""
         if self.coordinator.data:
             device_data = self.coordinator.data.get("device", {})
-            current_image_id = device_data.get("imageId")
+            current_image_id = device_data.get("displayed") or device_data.get("current")
             
             # 如果这是第一次加载，或者图片ID真的发生了变化
             if current_image_id is not None and current_image_id != self._last_image_id:
@@ -79,15 +79,15 @@ class KokonnaImage(CoordinatorEntity, ImageEntity):
             return None
         
         device_data = self.coordinator.data.get("device", {})
-        image_id = device_data.get("imageId")
-        if image_id is None:
+        image_name = device_data.get("displayed") or device_data.get("current")
+        if image_name is None:
             return None
         
         # 从图片列表中查找当前图片信息
         images = self.coordinator.data.get("images", [])
         current_image = None
         for img in images:
-            if img.get("id") == image_id:
+            if img.get("name") == image_name:
                 current_image = img
                 break
         
@@ -97,9 +97,9 @@ class KokonnaImage(CoordinatorEntity, ImageEntity):
             if isinstance(tags, str):
                 tags = [t.strip() for t in tags.split(",") if t.strip()]
             tag_str = " (#" + " #".join(tags) + ")" if tags else ""
-            return f"[{image_id}] {name}{tag_str}"
+            return name
         else:
-            return f"[{image_id}]"
+            return image_name
 
     @property
     def image_url(self) -> str | None:
@@ -107,21 +107,23 @@ class KokonnaImage(CoordinatorEntity, ImageEntity):
         if not self.coordinator.data:
             return None
         device_data = self.coordinator.data.get("device", {})
-        image_id = device_data.get("imageId")
-        if image_id is None:
+        image_name = device_data.get("displayed") or device_data.get("current")
+        if not image_name:
             return None
-        
-        # 获取基础 URL
-        base_url = self.coordinator.get_image_url(image_id)
-        if base_url is None:
+        return None
+
+    async def async_image(self) -> bytes | None:
+        """Fetch the current frame image using the local bearer token."""
+        if not self.coordinator.data:
             return None
-        
-        # 增加参数以确保后端不会给出旧的缓存图片
-        return f"{base_url}?v={image_id}"
+        info = self.coordinator.data.get("device", {})
+        name = info.get("displayed") or info.get("current")
+        return await self.coordinator.async_get_image(name) if name else None
 
     @property
     def available(self) -> bool:
         """Return True if entity is available."""
         if not self.coordinator.last_update_success or not self.coordinator.data:
             return False
-        return self.image_url is not None
+        info = self.coordinator.data.get("device", {})
+        return bool(info.get("displayed") or info.get("current"))
