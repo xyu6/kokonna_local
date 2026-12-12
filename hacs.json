@@ -1,3 +1,7 @@
 {
-  "name": "Kokonna Digital Frame"
+  "name": "Kokonna Digital Frame (Local API)",
+  "homeassistant": "2024.1.0",
+  "render_readme": true,
+  "domains": ["kokonna"],
+  "iot_class": "local_polling"
 }
